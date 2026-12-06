@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bingo Head – Critical Cartographies</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">MFA research · situated knowledge</p>
+      <h1>Bingo Head <span>– Critical Cartographies</span></h1>
+      <p class="intro">Distinct perspectives enter the clear dome, gather, and begin to move as a shared field.</p>
+    </header>
+
+    <section class="stage" aria-label="Animation preview">
+      <div class="artwork" id="artwork">
+        <img src="bingo-head.JPG" alt="Sculpture of a painted head with a transparent dome on top">
+        <canvas id="animation" aria-label="Animated research sentences inside the sculpture's dome"></canvas>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="Playback and animation settings">
+      <div class="playback">
+        <button id="play">Play</button>
+        <button id="pause">Pause</button>
+        <button id="restart">Restart</button>
+        <span id="status" aria-live="polite">Ready</span>
+      </div>
+      <label>Entry interval <output id="intervalValue">2.2 s</output><input id="interval" type="range" min="1" max="5" step="0.1" value="2.2"></label>
+      <label>Text size <output id="sizeValue">22 px</output><input id="size" type="range" min="15" max="30" step="1" value="22"></label>
+      <label>Swirl <output id="swirlValue">0.7</output><input id="swirl" type="range" min="0" max="1.6" step="0.05" value="0.7"></label>
+      <label>Text colour <input id="color" type="color" value="#18343b"></label>
+      <details>
+        <summary>Dome position and size</summary>
+        <div class="geometry">
+          <label>Left <input data-geo="x" type="range" min="25" max="55" value="37.3"></label>
+          <label>Top <input data-geo="y" type="range" min="5" max="20" value="9.8"></label>
+          <label>Width <input data-geo="w" type="range" min="25" max="50" value="37.3"></label>
+          <label>Height <input data-geo="h" type="range" min="10" max="25" value="13.2"></label>
+        </div>
+      </details>
+    </section>
+    <footer>All sentence wording is editable in <code>sentences.js</code>. The source photograph is used as-is.</footer>
+  </main>
+  <script src="sentences.js"></script>
+  <script src="animation.js"></script>
+</body>
+</html>
