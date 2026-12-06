@@ -6,7 +6,9 @@
   var status = document.getElementById("status");
   var cfg = { x: .373, y: .098, w: .373, h: .132, interval: 2200, fontSize: 22, swirl: .7, color: "#18343b" };
   var entries = [], running = false, startedAt = 0, lastFrame = 0, raf = 0;
-  var entrySpan = 1150, collectiveDuration = 20000, positions = [];
+  // Give each sentence a slower journey into the dome, then let it sit long
+  // enough to read before the group begins moving together.
+  var entrySpan = 2800, holdDuration = 2200, collectiveDuration = 20000, positions = [];
 
   function resize() {
     var rect = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -70,7 +72,7 @@
     ctx.save();
     domePath();
     ctx.clip();
-    lastArrival = (researchSentences.length - 1) * cfg.interval + entrySpan;
+    lastArrival = (researchSentences.length - 1) * cfg.interval + entrySpan + holdDuration;
     elapsed = running ? now - startedAt : lastFrame;
     collective = Math.max(0, Math.min(1, (elapsed - lastArrival) / 2800));
     for (i = 0; i < entries.length; i++) {
@@ -94,6 +96,9 @@
       totalH = (nameLines.length + sentenceLines.length) * lineH + 3 * scale;
       enterX = positions[entry.slot].x;
       enterY = positions[entry.slot].y;
+      // Smooth the entry and keep each sentence at its settled dome position
+      // throughout the reading pause. The collective phase starts afterward.
+      t = t * t * (3 - 2 * t);
       x = enterX + (p.x - enterX) * t;
       y = enterY + (p.y - enterY) * t;
       startY = y - totalH / 2;
