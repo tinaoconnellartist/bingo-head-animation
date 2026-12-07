@@ -8,7 +8,8 @@
   var entries = [], running = false, startedAt = 0, lastFrame = 0, raf = 0;
   // Give each sentence a slower journey into the dome, then let it sit long
   // enough to read before the group begins moving together.
-  var entrySpan = 2800, holdDuration = 2200, collectiveDuration = 20000, positions = [];
+  var entrySpan = 4200, holdDuration = 1200, collectiveDuration = 20000, positions = [];
+  function entryInterval() { return Math.max(cfg.interval, entrySpan); }
 
   function resize() {
     var rect = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -23,6 +24,7 @@
     positions.length = 0;
     for (i = 0; i < 6; i++) {
       t = i / 5;
+      // The six anchors follow the photographed upper rim from 9 to 3 o'clock.
       angle = Math.PI + t * Math.PI;
       positions.push({
         x: (cfg.x + cfg.w / 2 + Math.cos(angle) * cfg.w * .49) * IMAGE_W,
@@ -69,18 +71,15 @@
     var maxWidth, nameLines, sentenceLines, lineH, totalH, enterX, enterY, x, y, startY, n;
     ctx.clearRect(0, 0, IMAGE_W, IMAGE_H);
     scale = IMAGE_W / canvas.getBoundingClientRect().width;
-    ctx.save();
-    domePath();
-    ctx.clip();
-    lastArrival = (researchSentences.length - 1) * cfg.interval + entrySpan + holdDuration;
+    lastArrival = entries.length ? entries[entries.length - 1].at + entrySpan + holdDuration : entrySpan + holdDuration;
     elapsed = running ? now - startedAt : lastFrame;
     collective = Math.max(0, Math.min(1, (elapsed - lastArrival) / 2800));
     for (i = 0; i < entries.length; i++) {
       entry = entries[i];
       t = Math.max(0, Math.min(1, (elapsed - entry.at) / entrySpan));
-      if (t <= 0) continue;
+      if (elapsed < entry.at) continue;
       p = getPoint(i, elapsed, collective);
-      alpha = Math.min(1, t * 2.5);
+      alpha = 1;
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.fillStyle = cfg.color;
@@ -96,19 +95,29 @@
       totalH = (nameLines.length + sentenceLines.length) * lineH + 3 * scale;
       enterX = positions[entry.slot].x;
       enterY = positions[entry.slot].y;
-      // Smooth the entry and keep each sentence at its settled dome position
-      // throughout the reading pause. The collective phase starts afterward.
-      t = t * t * (3 - 2 * t);
-      x = enterX + (p.x - enterX) * t;
-      y = enterY + (p.y - enterY) * t;
+      // Start outside the rim, then travel along a distinct shallow arc toward
+      // the settled point. At t=.48 the text crosses the actual dome outline.
+      var u = Math.min(1, t / .48), eased = u * u * (3 - 2 * u);
+      var startX = enterX + (enterX - cfg.x * IMAGE_W - cfg.w * IMAGE_W / 2) * .28;
+      var startY = enterY - cfg.h * IMAGE_H * .30;
+      var bend = Math.sin(Math.PI * u) * ((i % 2 ? 1 : -1) * 22);
+      x = startX + (enterX - startX) * eased + bend;
+      y = startY + (enterY - startY) * eased;
+      if (t > .48) {
+        var insideT = Math.min(1, (t - .48) / .52);
+        var insideEase = insideT * insideT * (3 - 2 * insideT);
+        x = enterX + (p.x - enterX) * insideEase;
+        y = enterY + (p.y - enterY) * insideEase;
+      }
       startY = y - totalH / 2;
+      if (t > .48) { ctx.save(); domePath(); ctx.clip(); }
       ctx.font = "600 " + actualSize + "px Arial, sans-serif";
       for (n = 0; n < nameLines.length; n++) ctx.fillText(nameLines[n], x, startY + (n + .5) * lineH);
       ctx.font = (actualSize * .78) + "px Georgia, serif";
       for (n = 0; n < sentenceLines.length; n++) ctx.fillText(sentenceLines[n], x, startY + (nameLines.length + n + .5) * lineH + 3 * scale);
+      if (t > .48) ctx.restore();
       ctx.restore();
     }
-    ctx.restore();
     if (running) {
       lastFrame = elapsed;
       if (elapsed >= lastArrival + collectiveDuration) {
@@ -128,7 +137,7 @@
     lastFrame = 0;
     startedAt = performance.now();
     for (i = 0; i < researchSentences.length; i++) {
-      entries.push({ item: researchSentences[i], at: i * cfg.interval, slot: i % 6 });
+      entries.push({ item: researchSentences[i], at: i * entryInterval(), slot: i % 6 });
     }
     running = autoPlay;
     status.textContent = autoPlay ? "Perspectives entering" : "Ready";
